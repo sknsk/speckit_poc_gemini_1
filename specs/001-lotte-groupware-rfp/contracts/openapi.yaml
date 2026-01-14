@@ -1,0 +1,189 @@
+openapi: 3.0.0
+info:
+  title: 롯데손해보험 그룹웨어 API
+  version: "1.0.0"
+  description: 롯데손해보험 그룹웨어 시스템 고도화를 위한 API 명세
+servers:
+  - url: https://gw.lotteins.co.kr/api/v1
+    description: Production server
+
+paths:
+  /auth/login:
+    post:
+      summary: 사용자 로그인
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 로그인 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        '401':
+          description: 인증 실패
+
+  /documents:
+    get:
+      summary: 문서 목록 조회
+      parameters:
+        - name: docType
+          in: query
+          schema:
+            type: string
+            enum: [approval, post, notice]
+      responses:
+        '200':
+          description: 문서 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Document'
+    post:
+      summary: 새 문서 작성
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Document'
+      responses:
+        '201':
+          description: 문서 생성 성공
+
+  /documents/{docId}:
+    get:
+      summary: 특정 문서 조회
+      parameters:
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 문서 상세 정보
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+    put:
+      summary: 문서 수정
+      parameters:
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Document'
+      responses:
+        '200':
+          description: 문서 수정 성공
+
+  /approvals:
+    post:
+      summary: 새 결재 상신
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Approval'
+      responses:
+        '201':
+          description: 결재 생성 성공
+
+  /approvals/{approvalId}/approve:
+    post:
+      summary: 결재 승인
+      parameters:
+        - name: approvalId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 결재 승인 성공
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        userId:
+          type: string
+        userName:
+          type: string
+        email:
+          type: string
+        department:
+          type: string
+        position:
+          type: string
+    Document:
+      type: object
+      properties:
+        docId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        author:
+          $ref: '#/components/schemas/User'
+        docType:
+          type: string
+          enum: [approval, post, notice]
+        createdAt:
+          type: string
+          format: date-time
+    Approval:
+      type: object
+      properties:
+        approvalId:
+          type: integer
+        document:
+          $ref: '#/components/schemas/Document'
+        requester:
+          $ref: '#/components/schemas/User'
+        approvalLine:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        status:
+          type: string
+          enum: [in_progress, approved, rejected, recalled]
+        comments:
+          type: array
+          items:
+            type: object
+            properties:
+              commenter:
+                $ref: '#/components/schemas/User'
+              comment:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
